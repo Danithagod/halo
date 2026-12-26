@@ -1,0 +1,4 @@
+[
+  {"t": 0.20, "type": "drag", "x": 18, "y": 236, "dx": 405, "dy": 92, "dur": 0.35},
+  {"t": 0.80, "type": "key", "name": "c", "cmd": true, "shift": true}
+]

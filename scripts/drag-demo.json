@@ -1,0 +1,4 @@
+[
+  {"t": 0.20, "type": "drag", "key": "divider-3", "dx": -180, "dur": 0.35},
+  {"t": 0.85, "type": "drag", "key": "divider-5", "dy": 80, "dur": 0.30}
+]

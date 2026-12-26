@@ -1,0 +1,14 @@
+[package]
+name = "ctrl-c"
+version = "0.1.0"
+edition = "2024"
+description = "Switches Ctrl+C back on for this program and those it starts"
+license = "MIT"
+publish = false
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"

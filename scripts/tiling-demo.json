@@ -1,0 +1,16 @@
+[
+  {"t": 0.20, "type": "key", "name": "b", "cmd": true},
+  {"t": 0.32, "type": "key", "name": "|", "shift": true},
+  {"t": 0.52, "type": "key", "name": "b", "cmd": true},
+  {"t": 0.64, "type": "key", "name": "-"},
+  {"t": 0.86, "type": "key", "name": "b", "cmd": true},
+  {"t": 0.98, "type": "key", "name": "z"},
+  {"t": 1.22, "type": "key", "name": "b", "cmd": true},
+  {"t": 1.34, "type": "key", "name": "z"},
+  {"t": 1.56, "type": "key", "name": "b", "cmd": true},
+  {"t": 1.68, "type": "key", "name": "h"},
+  {"t": 1.90, "type": "key", "name": "b", "cmd": true},
+  {"t": 2.02, "type": "key", "name": "="},
+  {"t": 2.30, "type": "key", "name": "F1"},
+  {"t": 2.75, "type": "key", "name": "Escape"}
+]

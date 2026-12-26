@@ -1,0 +1,14 @@
+[package]
+name = "cpu-times"
+version = "0.1.0"
+edition = "2024"
+description = "Reads how long the processor has been idle and in use"
+license = "MIT"
+publish = false
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
+unwrap_used = "warn"

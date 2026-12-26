@@ -1,0 +1,9 @@
+[
+  {"t": 0.20, "type": "key", "name": "b", "cmd": true},
+  {"t": 0.32, "type": "key", "name": "c"},
+  {"t": 0.56, "type": "key", "name": "b", "cmd": true},
+  {"t": 0.68, "type": "key", "name": "1"},
+  {"t": 0.92, "type": "key", "name": "b", "cmd": true},
+  {"t": 1.04, "type": "key", "name": "m"},
+  {"t": 1.24, "type": "key", "name": "2"}
+]

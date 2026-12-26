@@ -1,0 +1,8 @@
+[
+  {"t": 0.20, "type": "key", "name": "p", "cmd": true, "shift": true},
+  {"t": 0.45, "type": "type", "text": "toggle density"},
+  {"t": 0.70, "type": "key", "name": "Enter"},
+  {"t": 0.95, "type": "key", "name": "p", "cmd": true, "shift": true},
+  {"t": 1.15, "type": "type", "text": "toggle reduced motion"},
+  {"t": 1.40, "type": "key", "name": "Enter"}
+]

@@ -1,0 +1,5 @@
+# A test may stop at what it didn't expect.
+allow-dbg-in-tests = false
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true

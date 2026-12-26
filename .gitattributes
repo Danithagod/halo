@@ -1,0 +1,4 @@
+# The same line ends on every system
+* text=auto eol=lf
+*.ttf binary
+*.png binary

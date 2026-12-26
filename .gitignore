@@ -1,0 +1,21 @@
+# Build output
+/target/
+
+# Where build files go on one computer
+/.cargo/config.toml
+
+# Planning notes
+/plan/
+
+# Snapshots, recordings and logs
+/*.png
+/*.jsonl
+/*.mp4
+*.log
+
+# Editors, tools and systems
+/.claude/
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
