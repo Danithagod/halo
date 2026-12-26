@@ -545,6 +545,13 @@ impl State {
         if let Some(control) = &self.control {
             env.push(("HALO_PIPE", control.address.name().into()));
             env.push(("HALO_TOKEN", control.address.token().into()));
+            // A login profile can change XDG_RUNTIME_DIR before the CLI runs.
+            #[cfg(target_os = "macos")]
+            if let Ok(dir) = crate::pipe::socket_dir()
+                && let Some(dir) = dir.to_str()
+            {
+                env.push(("HALO_PIPE_DIR", dir.to_owned()));
+            }
             // `halo` is this program, also when it isn't installed anywhere. Last, so that it
             // hides nothing.
             let path = std::env::var_os("PATH").unwrap_or_default();

@@ -260,6 +260,11 @@ pub fn open(name: &str) -> io::Result<Stream> {
     #[cfg(unix)]
     {
         use interprocess::local_socket::{GenericFilePath, ToFsName as _, traits::Stream as _};
+        #[cfg(target_os = "macos")]
+        if let Some(dir) = window_socket_dir(name) {
+            let path = dir.join(format!("{name}.sock"));
+            return Stream::connect(path.as_path().to_fs_name::<GenericFilePath>()?);
+        }
         let path = socket_path(name)?;
         Stream::connect(path.as_path().to_fs_name::<GenericFilePath>()?)
     }
@@ -270,9 +275,23 @@ pub fn open(name: &str) -> io::Result<Stream> {
     }
 }
 
+/// Only the in-pane CLI uses the window's directory. Never create or change
+/// permissions on a directory passed through the pane environment.
+#[cfg(target_os = "macos")]
+fn window_socket_dir(name: &str) -> Option<std::path::PathBuf> {
+    use std::os::unix::fs::MetadataExt as _;
+    if std::env::var("HALO_PIPE").ok()? != name {
+        return None;
+    }
+    let dir = std::path::PathBuf::from(std::env::var_os("HALO_PIPE_DIR")?);
+    let meta = dir.symlink_metadata().ok()?;
+    (dir.is_absolute() && meta.is_dir() && meta.uid() == guard::uid() && meta.mode() & 0o077 == 0)
+        .then_some(dir)
+}
+
 /// Private per-user directory for Unix domain sockets (`0700`, owned by the current user).
 #[cfg(unix)]
-fn socket_dir() -> io::Result<std::path::PathBuf> {
+pub(crate) fn socket_dir() -> io::Result<std::path::PathBuf> {
     use std::os::unix::fs::MetadataExt as _;
 
     // Keep the directory short enough that `<dir>/halo-host-<32 hex>.sock` fits in `sun_path`.

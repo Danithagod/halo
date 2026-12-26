@@ -836,6 +836,8 @@ fn command(
     for name in ["HALO_PIPE", "HALO_TOKEN", "HALO_KEY", "HALO_PANE"] {
         cmd.env_remove(name);
     }
+    #[cfg(target_os = "macos")]
+    cmd.env_remove("HALO_PIPE_DIR");
     if !no_color_is_the_users() {
         cmd.env_remove("NO_COLOR");
     }
