@@ -2916,14 +2916,11 @@ pub fn on_key_capture(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
         let terminal = !s.overlaid() && s.writing().is_none();
         match chord_char(ev) {
             Some('q' | 'w') => return s.run_action(Action::Quit, tx),
-            Some(',') => {
-                if s.settings.is_some() {
-                    s.close_settings(tx);
-                } else {
-                    s.open_settings(tx);
-                }
+            Some(',') if s.settings.is_some() => {
+                s.close_settings(tx);
                 return true;
             }
+            Some(',') => return s.run_action(Action::Settings, tx),
             Some('c') if terminal => return s.run_action(Action::Copy, tx),
             Some('v') if terminal => return s.run_action(Action::Paste, tx),
             _ => {}
@@ -5917,6 +5914,26 @@ mod tests {
             ..Mods::NONE
         };
         key(Key::Command(c), mods)
+    }
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn command_comma_cancels_a_pending_move_and_toggles_settings() {
+        let mut s = State::demo_quad();
+        let mut tx = Tx::default();
+        let comma = key(
+            Key::Command(','),
+            Mods {
+                cmd: true,
+                ..Mods::NONE
+            },
+        );
+        s.run_action(Action::MovePane, &mut tx);
+        assert!(on_key_capture(&mut s, &comma, &mut tx));
+        assert!(s.settings.is_some());
+        assert!(!s.move_mode);
+        assert!(on_key_capture(&mut s, &comma, &mut tx));
+        assert!(s.settings.is_none());
     }
 
     #[test]
