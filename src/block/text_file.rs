@@ -274,7 +274,15 @@ impl TextFile {
         crate::session::may_change(folder).ok()?;
         std::fs::create_dir_all(folder).ok()?;
         #[cfg(unix)]
-        let _ = guard::make_private(folder);
+        let private = self.rescue.as_deref() == Some(folder)
+            || crate::session::own_folder().is_some_and(|own| folder.starts_with(&own))
+            || crate::session::default_path()
+                .and_then(|p| p.parent().map(|d| d.join("notes")))
+                .is_some_and(|notes| folder.starts_with(&notes));
+        #[cfg(unix)]
+        if private {
+            let _ = guard::make_private(folder);
+        }
         let stem = self.path.file_stem()?.to_string_lossy().into_owned();
         let ext = self
             .path
@@ -286,7 +294,9 @@ impl TextFile {
             let mut options = std::fs::OpenOptions::new();
             options.write(true).create_new(true);
             #[cfg(unix)]
-            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            if private {
+                std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            }
             let mut file = options.open(&path).ok()?;
             file.write_all(text.as_bytes()).ok().map(|()| path)
         })
