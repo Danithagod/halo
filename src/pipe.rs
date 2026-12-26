@@ -62,13 +62,15 @@ impl Address {
         #[cfg(unix)]
         {
             use interprocess::local_socket::{GenericFilePath, ToFsName as _};
-            use interprocess::os::unix::local_socket::ListenerOptionsExt;
             let path = socket_path(&self.name)?;
             let fs_name = path.as_path().to_fs_name::<GenericFilePath>()?;
-            ListenerOptions::new()
-                .name(fs_name)
-                .mode(0o600)
-                .create_sync()
+            let options = ListenerOptions::new().name(fs_name);
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            let options = {
+                use interprocess::os::unix::local_socket::ListenerOptionsExt;
+                options.mode(0o600)
+            };
+            options.create_sync()
         }
         #[cfg(not(unix))]
         {
