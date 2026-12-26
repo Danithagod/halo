@@ -2909,7 +2909,14 @@ pub fn on_key_capture(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
         let terminal = !s.overlaid() && s.writing().is_none();
         match chord_char(ev) {
             Some('q' | 'w') => return s.run_action(Action::Quit, tx),
-            Some(',') => return s.run_action(Action::Settings, tx),
+            Some(',') => {
+                if s.settings.is_some() {
+                    s.close_settings(tx);
+                } else {
+                    s.open_settings(tx);
+                }
+                return true;
+            }
             Some('c') if terminal => return s.run_action(Action::Copy, tx),
             Some('v') if terminal => return s.run_action(Action::Paste, tx),
             _ => {}
