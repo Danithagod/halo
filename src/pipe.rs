@@ -242,11 +242,14 @@ fn socket_dir() -> io::Result<std::path::PathBuf> {
 
     let mut candidates = Vec::new();
     if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR").filter(|v| !v.is_empty()) {
-        candidates.push(std::path::PathBuf::from(runtime).join("halo"));
+        let dir = std::path::PathBuf::from(runtime).join("halo");
+        if dir.is_absolute() {
+            candidates.push(dir);
+        }
     }
-    if let Some(state_dir) = crate::session::default_path()
-        .and_then(|p| p.parent().map(|d| d.join("run")))
-        .filter(|d| d.as_os_str().len() <= MAX_DIR_LEN)
+    if let Some(state_dir) = crate::session::own_folder()
+        .map(|d| d.join("run"))
+        .filter(|d| d.is_absolute() && d.as_os_str().len() <= MAX_DIR_LEN)
     {
         candidates.push(state_dir);
     }
@@ -255,7 +258,11 @@ fn socket_dir() -> io::Result<std::path::PathBuf> {
     let mut last_err = None;
     for dir in candidates {
         let ready = (|| -> io::Result<std::path::PathBuf> {
-            std::fs::create_dir_all(&dir)?;
+            use std::os::unix::fs::DirBuilderExt as _;
+            std::fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(&dir)?;
             let meta = std::fs::symlink_metadata(&dir)?;
             if !meta.is_dir() || meta.uid() != guard::uid() {
                 return Err(io::Error::new(
@@ -263,7 +270,9 @@ fn socket_dir() -> io::Result<std::path::PathBuf> {
                     "socket directory is not owned by this user",
                 ));
             }
-            guard::make_private(&dir)?;
+            if meta.mode() & 0o077 != 0 {
+                guard::make_private(&dir)?;
+            }
             Ok(dir)
         })();
         match ready {
