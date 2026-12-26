@@ -57,7 +57,7 @@ pub struct Control {
 /// window know the address it had, so the next one takes over that `address`, unless a window
 /// still uses it.
 pub fn start(waker: Waker, address: Option<Address>) -> io::Result<Control> {
-    let taken_over = address.and_then(|a| Some((a.listen().ok()?, a)));
+    let taken_over = address.and_then(|a| Some((a.take_over().ok()?, a)));
     let (listener, address) = match taken_over {
         Some(all) => all,
         None => {

@@ -92,6 +92,26 @@ impl Address {
         }
     }
 
+    /// Like [`listen`](Self::listen), but on Unix reclaims a stale socket file left behind when an
+    /// earlier window exited without dropping its listener. A live listener is never replaced.
+    pub fn take_over(&self) -> io::Result<Listener> {
+        #[cfg(unix)]
+        match self.listen() {
+            Err(e) if e.kind() == io::ErrorKind::AddrInUse => {
+                if matches!(open(&self.name), Err(ref err) if err.kind() == io::ErrorKind::ConnectionRefused)
+                {
+                    let _ = std::fs::remove_file(socket_path(&self.name)?);
+                    self.listen()
+                } else {
+                    Err(e)
+                }
+            }
+            other => other,
+        }
+        #[cfg(not(unix))]
+        self.listen()
+    }
+
     /// The first thing to say to whoever connects.
     pub fn greet(&self, mut stream: &Stream) -> io::Result<()> {
         stream.write_all(self.token.halves().0.as_bytes())
