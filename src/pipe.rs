@@ -8,7 +8,7 @@
 
 use std::io::{self, Read as _, Write as _};
 use std::time::Duration;
-#[cfg(any(windows, test))]
+#[cfg(any(windows, target_os = "macos", test))]
 use std::time::Instant;
 
 #[cfg(not(unix))]
@@ -158,7 +158,31 @@ fn read_soon(mut stream: &Stream, out: &mut [u8], patience: Duration) -> io::Res
         }
         stream.read_exact(out)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        use interprocess::local_socket::traits::Stream as _;
+        // Darwin rejects SO_RCVTIMEO once the peer closes, even if its whole greeting
+        // is waiting in the socket. Nonblocking reads can still drain those bytes.
+        stream.set_nonblocking(true)?;
+        let began = Instant::now();
+        let mut left = out;
+        while !left.is_empty() {
+            match stream.read(left) {
+                Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                Ok(n) => left = &mut left[n..],
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    if began.elapsed() >= patience {
+                        return Err(io::ErrorKind::TimedOut.into());
+                    }
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                Err(e) => return Err(e),
+            }
+        }
+        stream.set_nonblocking(false)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         use interprocess::local_socket::traits::Stream as _;
         stream.set_recv_timeout(Some(patience))?;
@@ -243,7 +267,8 @@ fn socket_dir() -> io::Result<std::path::PathBuf> {
     let mut candidates = Vec::new();
     if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR").filter(|v| !v.is_empty()) {
         let dir = std::path::PathBuf::from(runtime).join("halo");
-        if dir.is_absolute() {
+        if dir.is_absolute() && (!cfg!(target_os = "macos") || dir.as_os_str().len() <= MAX_DIR_LEN)
+        {
             candidates.push(dir);
         }
     }

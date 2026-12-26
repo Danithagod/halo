@@ -3,8 +3,21 @@
 # The key shows Halo that a report is from here, and not something a program printed.
 __halo_key=${HALO_KEY:+halo=$HALO_KEY;}
 unset HALO_KEY
-[ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
-[ -r ~/.bashrc ] && . ~/.bashrc
+# Bash ignores --rcfile in login mode. Load the Mac login files here instead.
+if [[ $OSTYPE == darwin* && ${HALO_BASH_LOGIN-} == 1 ]]; then
+  unset HALO_BASH_LOGIN
+  [ -r /etc/profile ] && . /etc/profile
+  for __halo_file in ~/.bash_profile ~/.bash_login ~/.profile ~/.bashrc; do
+    if [ -r "$__halo_file" ]; then
+      . "$__halo_file"
+      break
+    fi
+  done
+  unset __halo_file
+else
+  [ -r /etc/bash.bashrc ] && . /etc/bash.bashrc
+  [ -r ~/.bashrc ] && . ~/.bashrc
+fi
 if [ -z "$__halo" ] && [ "${BASH_VERSINFO[0]}" -ge 5 ]; then
   __halo=1
   __halo_escape() {

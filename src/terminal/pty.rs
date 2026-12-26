@@ -811,6 +811,20 @@ fn command(
     cwd: Option<&std::path::Path>,
 ) -> CommandBuilder {
     let mut cmd = CommandBuilder::new(program);
+    #[cfg(target_os = "macos")]
+    {
+        // Finder and the Dock supply neither a login shell's PATH nor Terminal's locale.
+        let name = shell_label(&program.to_string_lossy());
+        if matches!(name.as_str(), "zsh" | "fish") || (name == "bash" && setup.args.is_empty()) {
+            cmd.arg("-l");
+        }
+        if ["LANG", "LC_ALL", "LC_CTYPE"]
+            .iter()
+            .all(|key| std::env::var_os(key).is_none_or(|s| s.is_empty()))
+        {
+            cmd.env("LANG", "en_US.UTF-8");
+        }
+    }
     cmd.args(&setup.args);
     // portable-pty takes the first letter off each, and stops the program when there is none.
     if let Some(ends) = std::env::var_os("PATHEXT") {
@@ -1625,7 +1639,12 @@ fn detect_shell_candidates() -> Vec<(String, Vec<String>)> {
     }
     #[cfg(not(windows))]
     {
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string());
+        let fallback = if cfg!(target_os = "macos") {
+            "/bin/zsh"
+        } else {
+            "/bin/sh"
+        };
+        let shell = std::env::var("SHELL").unwrap_or_else(|_| fallback.to_string());
         vec![(shell, Vec::new())]
     }
 }
@@ -1640,6 +1659,24 @@ fn which(exe: &str) -> bool {
 /// `.exe` by itself, and editors such as VS Code put a `.cmd` on the path.
 pub fn find_program(program: &str) -> std::path::PathBuf {
     let given = std::path::Path::new(program);
+    #[cfg(target_os = "macos")]
+    if matches!(program, "bash" | "fish" | "zsh") {
+        use std::os::unix::fs::PermissionsExt;
+        let path = std::env::var_os("PATH").unwrap_or_default();
+        let brew = ["/opt/homebrew/bin", "/usr/local/bin"].map(std::path::PathBuf::from);
+        for dir in std::env::split_paths(&path).chain(brew) {
+            let candidate = dir.join(program);
+            // The system Bash is 3.2. Prefer Bash 5 when requested by name.
+            if candidate.is_absolute()
+                && candidate != std::path::Path::new("/bin/bash")
+                && candidate
+                    .metadata()
+                    .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+            {
+                return candidate;
+            }
+        }
+    }
     if cfg!(windows) && given.components().count() == 1 {
         let path = std::env::var_os("PATH").unwrap_or_default();
         // Not `.` or an empty entry: that is whatever folder this runs in.

@@ -146,13 +146,16 @@ pub fn build(s: &State, pane: &Pane, active: bool) -> El {
         && s.help.is_none()
         && s.find.is_none()
     {
-        inner = inner.child(
-            el().key(format!("ime-caret-{pane_id}"))
-                .absolute(ime_x, ime_y)
-                .size(cw, ch)
-                .ime_cursor()
-                .ime_purpose(rune::ImePurpose::Terminal),
-        );
+        let caret = el()
+            .key(format!("ime-caret-{pane_id}"))
+            .absolute(ime_x, ime_y)
+            .size(cw, ch)
+            .ime_cursor()
+            .ime_purpose(rune::ImePurpose::Terminal);
+        // Keep right Option available to compose accents and layout characters.
+        #[cfg(target_os = "macos")]
+        let caret = caret.ime_option_as_alt_mode(rune::OptionAsAlt::Left);
+        inner = inner.child(caret);
     }
 
     // Active IME composition: floating chip at the cursor with the preedit text + caret.

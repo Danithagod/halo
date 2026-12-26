@@ -24,7 +24,10 @@ pub fn encode_key(ev: &KeyEvent, app_cursor: bool, kitty: u8) -> Option<Vec<u8>>
     let shift = m.shift;
     // The Super/Windows key reports as `logo`; on macOS the logo key doubles as the app
     // shortcut modifier, so it is not a terminal modifier there.
-    let supr = m.logo && !mac;
+    if mac && m.cmd && !m.ctrl {
+        return None;
+    }
+    let supr = m.logo;
     if kitty != 0
         && let Some(bytes) = kitty_key(ev, kitty, ctrl, alt, shift, supr)
     {

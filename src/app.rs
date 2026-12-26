@@ -2902,6 +2902,20 @@ pub fn on_key_capture(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
         return false;
     }
 
+    #[cfg(target_os = "macos")]
+    if m.cmd && !m.ctrl && !shift && !alt && s.confirm.is_none() {
+        // Closing the only window detaches from the host. Keep native editing
+        // shortcuts in text fields and editors.
+        let terminal = !s.overlaid() && s.writing().is_none();
+        match chord_char(ev) {
+            Some('q' | 'w') => return s.run_action(Action::Quit, tx),
+            Some(',') => return s.run_action(Action::Settings, tx),
+            Some('c') if terminal => return s.run_action(Action::Copy, tx),
+            Some('v') if terminal => return s.run_action(Action::Paste, tx),
+            _ => {}
+        }
+    }
+
     // The keys window: everything else is for its search.
     if s.help.is_some() {
         let closes = ev.key == Key::Escape || ev.key == Key::Function(1);
@@ -3143,7 +3157,8 @@ pub fn on_key_capture(s: &mut State, ev: &KeyEvent, tx: &mut Tx) -> bool {
     // ── Terminal keys ───────────────────────────────────────────────────────
     // Plain Ctrl+C copies an active selection (Windows Terminal behaviour); with no selection
     // it falls through to the shell as 0x03 (SIGINT).
-    if ctrl
+    if !mac
+        && ctrl
         && !shift
         && !alt
         && ctrl_char(ev) == Some('c')

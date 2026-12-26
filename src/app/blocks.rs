@@ -707,7 +707,7 @@ impl State {
             pane.view.mark_dirty();
         }
         let m = ev.mods;
-        let ctrl = m.ctrl || (!cfg!(target_os = "macos") && m.cmd);
+        let ctrl = m.ctrl || m.cmd;
         // With Ctrl, a character is a command to Rune. Blocks go by what it is on its own.
         let key = match &ev.key {
             Key::Command(c) => Key::Text(c.to_string()),
@@ -1442,13 +1442,12 @@ mod tests {
         )
         .unwrap();
         let mut rt = page_on(&path);
-        let (none, ctrl) = (
-            rune::Mods::default(),
-            rune::Mods {
-                ctrl: true,
-                ..Default::default()
-            },
-        );
+        let none = rune::Mods::default();
+        let shortcut = rune::Mods {
+            ctrl: !cfg!(target_os = "macos"),
+            cmd: cfg!(target_os = "macos"),
+            ..none
+        };
         press(&mut rt, Key::Text("e".into()), none);
         for _ in 0..5 {
             rt.frame(1.0 / 60.0);
@@ -1458,13 +1457,17 @@ mod tests {
         let id = written(&mut rt).0;
         assert_eq!(focused, Some(id));
 
+        // End moves to the end of the document on macOS. Cmd+Right ends the line.
+        #[cfg(target_os = "macos")]
+        press(&mut rt, Key::Right, shortcut);
+        #[cfg(not(target_os = "macos"))]
         press(&mut rt, Key::End, none);
         press(&mut rt, Key::Enter, none);
         for c in ["t", "w", "o"] {
             press(&mut rt, Key::Text(c.into()), none);
         }
         assert!(written(&mut rt).1.starts_with("- [ ] one\n- [ ] two\n"));
-        press(&mut rt, Key::Text("z".into()), ctrl);
+        press(&mut rt, Key::Text("z".into()), shortcut);
         assert!(!written(&mut rt).1.contains("two"));
 
         // Another pane takes the keys, and this one gets them back.

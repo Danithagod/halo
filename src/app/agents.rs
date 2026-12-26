@@ -642,9 +642,14 @@ mod tests {
         assert_ne!(new, a);
 
         let project = committed("agents");
+        // Git resolves the /var symlink in macOS's temporary directory.
+        #[cfg(target_os = "macos")]
+        let root = project.0.canonicalize().unwrap();
+        #[cfg(not(target_os = "macos"))]
+        let root = &project.0;
         let sibling = |n: u32| {
             let name = project.0.file_name().unwrap().to_string_lossy();
-            Sample(project.0.with_file_name(format!("{name}-claude-{n}")))
+            Sample(root.with_file_name(format!("{name}-claude-{n}")))
         };
         let mut c = git(&project.0);
         assert!(c.args(["branch", "claude-1"]).status().unwrap().success());

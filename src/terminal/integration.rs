@@ -48,6 +48,8 @@ pub fn setup(program: &Path, folder: Option<&Path>, prompt: &str, key: Option<&S
         // `bash` in the system folder is WSL's, which can't read a Windows path.
         "bash" if !is_wsl(program) => {
             if let Some(file) = folder.and_then(|d| write(d, "halo.bash", BASH)) {
+                #[cfg(target_os = "macos")]
+                out.env.push(("HALO_BASH_LOGIN", "1".into()));
                 out.args = vec!["--rcfile".into(), file.to_string_lossy().replace('\\', "/")];
             }
         }

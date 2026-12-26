@@ -76,6 +76,10 @@ unwrap_used = "warn"
 # Counts memory in the benchmarks.
 procwatch = { git = "https://github.com/anomalyco/rune", rev = "cec2f024448bc051d3fe465abf74c34415e73b62" }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# Rune falls back to CPU for renderer = "graphics" without the Apple GPU backend.
+rune = { git = "https://github.com/anomalyco/rune", rev = "cec2f024448bc051d3fe465abf74c34415e73b62", default-features = false, features = ["metal-backend"] }
+
 [target.'cfg(windows)'.dependencies]
 widestring = "1.2"
 # Installs and removes Halo, for `src/setup.rs`. Without the parts that reach the network.
@@ -114,3 +118,6 @@ name = "Halo"
 id = "Halo.Terminal"
 publisher = "Halo"
 no_default_features = true
+
+[package.metadata.rune.bundle.usage]
+NSAppleEventsUsageDescription = "Halo asks Finder to move files you delete in Explorer to the Trash."
