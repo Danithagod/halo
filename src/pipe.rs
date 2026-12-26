@@ -112,6 +112,20 @@ impl Address {
         self.listen()
     }
 
+    /// The accept thread can still be blocked when the process exits, so its
+    /// listener's destructor won't get a chance to unlink the socket.
+    #[cfg(target_os = "macos")]
+    pub fn unlink_listener(&self) {
+        use std::os::unix::fs::FileTypeExt as _;
+        if let Ok(path) = socket_path(&self.name)
+            && path
+                .symlink_metadata()
+                .is_ok_and(|m| m.file_type().is_socket())
+        {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+
     /// The first thing to say to whoever connects.
     pub fn greet(&self, mut stream: &Stream) -> io::Result<()> {
         stream.write_all(self.token.halves().0.as_bytes())

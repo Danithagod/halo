@@ -3274,6 +3274,10 @@ pub fn on_quit(s: &mut State, _tx: &mut Tx) {
     }
     s.keep_or_stop();
     s.take_back_notifications();
+    #[cfg(target_os = "macos")]
+    if let Some(control) = &s.control {
+        control.address.unlink_listener();
+    }
 }
 
 /// What draws the window. The processor is as fast for a terminal, and saves the memory a graphics

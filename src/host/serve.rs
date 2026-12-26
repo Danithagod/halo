@@ -82,6 +82,8 @@ pub(super) fn serve(file: &Path, linger: Duration) -> io::Result<()> {
 
     let host = Arc::new(Host::default());
     let accepting = Arc::clone(&host);
+    #[cfg(target_os = "macos")]
+    let listening = address.clone();
     std::thread::Builder::new()
         .name("halo-host".into())
         .spawn(move || {
@@ -112,6 +114,8 @@ pub(super) fn serve(file: &Path, linger: Duration) -> io::Result<()> {
         })?;
     host.wait_until_idle(linger);
     // Still holding the lock, so it can't be a successor's.
+    #[cfg(target_os = "macos")]
+    listening.unlink_listener();
     let _ = std::fs::remove_file(file);
     Ok(())
 }

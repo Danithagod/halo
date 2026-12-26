@@ -46,6 +46,15 @@ fn main() {
     }
     // Tools that draw without a window take arguments.
     if std::env::args_os().len() == 1 {
+        // Launch Services starts the app at the filesystem root. Use the user's
+        // home for fresh workspaces, before loading any saved pane directories.
+        #[cfg(target_os = "macos")]
+        if std::env::current_dir().is_ok_and(|p| p == std::path::Path::new("/"))
+            && std::env::current_exe().is_ok_and(|p| p.ends_with("Contents/MacOS/halo"))
+            && let Some(home) = std::env::home_dir()
+        {
+            let _ = std::env::set_current_dir(home);
+        }
         notify::register();
     }
     #[cfg(windows)]
