@@ -247,13 +247,27 @@ fn socket_dir() -> io::Result<std::path::PathBuf> {
             candidates.push(dir);
         }
     }
-    if let Some(state_dir) = crate::session::own_folder()
-        .map(|d| d.join("run"))
+    if let Some(state_dir) = std::env::var_os("XDG_STATE_HOME")
+        .filter(|v| !v.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|v| !v.is_empty())
+                .map(|h| std::path::PathBuf::from(h).join(".local").join("state"))
+        })
+        .map(|d| d.join("halo").join("run"))
         .filter(|d| d.is_absolute() && d.as_os_str().len() <= MAX_DIR_LEN)
     {
         candidates.push(state_dir);
     }
-    candidates.push(std::env::temp_dir().join(format!("halo-{}", guard::uid())));
+    let tmp = std::env::temp_dir().join(format!("halo-{}", guard::uid()));
+    if tmp.as_os_str().len() <= MAX_DIR_LEN {
+        candidates.push(tmp);
+    }
+    candidates.push(std::path::PathBuf::from(format!(
+        "/tmp/halo-{}",
+        guard::uid()
+    )));
 
     let mut last_err = None;
     for dir in candidates {
