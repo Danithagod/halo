@@ -94,7 +94,7 @@ pub fn runs_linux(program: &Path) -> bool {
 /// Whether the programs that a shell starts get to see the key it signs its reports with. `cmd` can
 /// only keep it in its prompt, which they are all given.
 pub fn leaks_key(program: &Path) -> bool {
-    (program.file_stem()).is_some_and(|name| name.eq_ignore_ascii_case("cmd"))
+    super::pty::shell_label(&program.to_string_lossy()) == "cmd"
 }
 
 fn is_wsl(program: &Path) -> bool {

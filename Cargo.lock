@@ -308,6 +308,7 @@ dependencies = [
  "rune-codecs",
  "rune-core",
  "rune-cpu-boot",
+ "rune-dbus",
  "rune-devtools",
  "rune-edit",
  "rune-el",
@@ -334,6 +335,7 @@ dependencies = [
  "rune-wayland",
  "rune-win32",
  "rune-window",
+ "rune-x11",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -538,6 +540,7 @@ dependencies = [
  "rune-codecs",
  "rune-core",
  "rune-cpu-boot",
+ "rune-dbus",
  "rune-el",
  "rune-gpu",
  "rune-image",
@@ -555,6 +558,7 @@ dependencies = [
  "rune-wayland",
  "rune-win32",
  "rune-window",
+ "rune-x11",
  "web-sys",
 ]
 
@@ -805,6 +809,7 @@ dependencies = [
  "libc",
  "raw-window-handle",
  "rune-core",
+ "rune-dbus",
  "rune-el",
  "rune-gpu",
  "rune-host",
@@ -817,6 +822,7 @@ dependencies = [
  "rune-wayland",
  "rune-win32",
  "rune-window",
+ "rune-x11",
  "wasm-bindgen",
  "web-sys",
 ]
@@ -937,6 +943,7 @@ dependencies = [
  "rune-objc",
  "rune-wayland",
  "rune-win32",
+ "rune-x11",
  "wasm-bindgen",
 ]
 
@@ -1020,11 +1027,21 @@ dependencies = [
  "rune-alloc",
  "rune-core",
  "rune-objc",
+ "rune-unix",
  "rune-wayland",
  "rune-win32",
+ "rune-x11",
  "rune-xkb",
  "wasm-bindgen",
  "web-sys",
+]
+
+[[package]]
+name = "rune-x11"
+version = "0.0.1"
+source = "git+https://github.com/anomalyco/rune?rev=cec2f024448bc051d3fe465abf74c34415e73b62#cec2f024448bc051d3fe465abf74c34415e73b62"
+dependencies = [
+ "libc",
 ]
 
 [[package]]

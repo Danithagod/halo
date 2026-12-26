@@ -1681,10 +1681,11 @@ fn on_disk(path: &std::path::Path) -> bool {
 
 /// Human-readable shell label for a program path (e.g. `pwsh.exe` → `pwsh`).
 pub fn shell_label(program: &str) -> String {
-    let file = std::path::Path::new(program)
+    let base = program.rsplit(['/', '\\']).next().unwrap_or(program);
+    let file = std::path::Path::new(base)
         .file_stem()
         .and_then(|s| s.to_str())
-        .unwrap_or(program);
+        .unwrap_or(base);
     file.to_ascii_lowercase()
 }
 

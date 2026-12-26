@@ -584,6 +584,15 @@ pub fn write(path: &Path, text: &str) -> Result<(), String> {
         && !parent.as_os_str().is_empty()
     {
         std::fs::create_dir_all(parent).map_err(|e| format!("create {}: {e}", parent.display()))?;
+        #[cfg(unix)]
+        if let Some(own) = own_folder()
+            && parent.starts_with(&own)
+        {
+            let _ = guard::make_private(&own);
+            if parent != own {
+                let _ = guard::make_private(parent);
+            }
+        }
     }
     let file_name = path
         .file_name()

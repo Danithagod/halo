@@ -63,7 +63,11 @@ pub fn main(file: &Path) -> i32 {
 
 pub(super) fn serve(file: &Path, linger: Duration) -> io::Result<()> {
     // Held until this process ends, however it ends.
-    let guard = std::fs::File::create(file.with_extension("host-lock"))?;
+    let mut lock_opts = std::fs::OpenOptions::new();
+    lock_opts.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut lock_opts, 0o600);
+    let guard = lock_opts.open(file.with_extension("host-lock"))?;
     let began = Instant::now();
     while guard.try_lock().is_err() {
         if began.elapsed() > PREDECESSOR {

@@ -70,6 +70,16 @@ pub fn random() -> std::io::Result<[u8; 32]> {
     Ok(out)
 }
 
+/// The effective user ID of this process.
+#[cfg(unix)]
+pub fn uid() -> u32 {
+    unsafe extern "C" {
+        fn geteuid() -> u32;
+    }
+    // SAFETY: `geteuid` takes no arguments and always succeeds.
+    unsafe { geteuid() }
+}
+
 /// Let only the user, administrators and Windows itself into `folder` and what is in it, whatever
 /// the folder around it allows.
 pub fn make_private(folder: &Path) -> std::io::Result<()> {

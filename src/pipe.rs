@@ -7,15 +7,20 @@
 //! a window is gone another program could wait at the same name for a shell that still knows it.
 
 use std::io::{self, Read as _, Write as _};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(any(windows, test))]
+use std::time::Instant;
 
-use interprocess::local_socket::{GenericNamespaced, Listener, ListenerOptions, ToNsName as _};
+#[cfg(not(unix))]
+use interprocess::local_socket::{GenericNamespaced, ToNsName as _};
+use interprocess::local_socket::{Listener, ListenerOptions};
 
 pub use interprocess::local_socket::Stream;
 
 use crate::secret::{Secret, same};
 
 /// How long to wait for the other end to have a place free.
+#[cfg(windows)]
 const PATIENCE: Duration = Duration::from_secs(2);
 /// How long to wait for its greeting. A computer that wakes up can be slow, and a window that gives
 /// up on its host starts new shells.
@@ -54,26 +59,35 @@ impl Address {
     }
 
     pub fn listen(&self) -> io::Result<Listener> {
-        let name = self.name.as_str().to_ns_name::<GenericNamespaced>()?;
-        let options = ListenerOptions::new().name(name);
-        #[cfg(windows)]
-        let options = {
-            use interprocess::os::windows::local_socket::ListenerOptionsExt;
-            use interprocess::os::windows::security_descriptor::SecurityDescriptor;
-            // The owner and nobody else, and nothing with a lower integrity level than Halo's.
-            let who = if guard::is_elevated() {
-                widestring::u16cstr!("D:P(A;;GA;;;OW)S:(ML;;NWNRNX;;;HI)")
-            } else {
-                widestring::u16cstr!("D:P(A;;GA;;;OW)S:(ML;;NWNRNX;;;ME)")
-            };
-            options.security_descriptor(SecurityDescriptor::deserialize(who)?)
-        };
-        #[cfg(any(target_os = "linux", target_os = "android"))]
-        let options = {
+        #[cfg(unix)]
+        {
+            use interprocess::local_socket::{GenericFilePath, ToFsName as _};
             use interprocess::os::unix::local_socket::ListenerOptionsExt;
-            options.mode(0o600)
-        };
-        options.create_sync()
+            let path = socket_path(&self.name)?;
+            let fs_name = path.as_path().to_fs_name::<GenericFilePath>()?;
+            ListenerOptions::new()
+                .name(fs_name)
+                .mode(0o600)
+                .create_sync()
+        }
+        #[cfg(not(unix))]
+        {
+            let name = self.name.as_str().to_ns_name::<GenericNamespaced>()?;
+            let options = ListenerOptions::new().name(name);
+            #[cfg(windows)]
+            let options = {
+                use interprocess::os::windows::local_socket::ListenerOptionsExt;
+                use interprocess::os::windows::security_descriptor::SecurityDescriptor;
+                // The owner and nobody else, and nothing with a lower integrity level than Halo's.
+                let who = if guard::is_elevated() {
+                    widestring::u16cstr!("D:P(A;;GA;;;OW)S:(ML;;NWNRNX;;;HI)")
+                } else {
+                    widestring::u16cstr!("D:P(A;;GA;;;OW)S:(ML;;NWNRNX;;;ME)")
+                };
+                options.security_descriptor(SecurityDescriptor::deserialize(who)?)
+            };
+            options.create_sync()
+        }
     }
 
     /// The first thing to say to whoever connects.
@@ -126,8 +140,15 @@ fn read_soon(mut stream: &Stream, out: &mut [u8], patience: Duration) -> io::Res
     {
         use interprocess::local_socket::traits::Stream as _;
         stream.set_recv_timeout(Some(patience))?;
-        stream.read_exact(out)?;
-        stream.set_recv_timeout(None)
+        let read = stream.read_exact(out).map_err(|e| {
+            if e.kind() == io::ErrorKind::WouldBlock {
+                io::Error::new(io::ErrorKind::TimedOut, e)
+            } else {
+                e
+            }
+        });
+        let clear = stream.set_recv_timeout(None);
+        read.and(clear)
     }
 }
 
@@ -176,11 +197,42 @@ pub fn open(name: &str) -> io::Result<Stream> {
             }
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(unix)]
+    {
+        use interprocess::local_socket::{GenericFilePath, ToFsName as _, traits::Stream as _};
+        let path = socket_path(name)?;
+        Stream::connect(path.as_path().to_fs_name::<GenericFilePath>()?)
+    }
+    #[cfg(not(any(windows, unix)))]
     {
         use interprocess::local_socket::traits::Stream as _;
         Stream::connect(name.to_ns_name::<GenericNamespaced>()?)
     }
+}
+
+/// Private per-user directory for Unix domain sockets (`0700`, owned by the current user).
+#[cfg(unix)]
+fn socket_dir() -> io::Result<std::path::PathBuf> {
+    use std::os::unix::fs::MetadataExt as _;
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+        .filter(|v| !v.is_empty())
+        .map(|d| std::path::PathBuf::from(d).join("halo"))
+        .unwrap_or_else(|| std::env::temp_dir().join(format!("halo-{}", guard::uid())));
+    std::fs::create_dir_all(&dir)?;
+    let meta = std::fs::symlink_metadata(&dir)?;
+    if !meta.is_dir() || meta.uid() != guard::uid() {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "socket directory is not owned by this user",
+        ));
+    }
+    guard::make_private(&dir)?;
+    Ok(dir)
+}
+
+#[cfg(unix)]
+fn socket_path(name: &str) -> io::Result<std::path::PathBuf> {
+    Ok(socket_dir()?.join(format!("{name}.sock")))
 }
 
 #[cfg(test)]

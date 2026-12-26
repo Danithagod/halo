@@ -100,15 +100,26 @@ fn write(path: &Path, known: Option<&str>, text: &str) -> Result<(), Refused> {
         return Err(Refused::Changed(now));
     }
     let put = || {
+        #[cfg(unix)]
+        let private = crate::session::own_folder().is_some_and(|own| path.starts_with(&own))
+            || crate::session::default_path()
+                .and_then(|p| p.parent().map(|d| d.join("notes")))
+                .is_some_and(|notes| path.starts_with(&notes));
         if let Some(folder) = path.parent() {
             std::fs::create_dir_all(folder)?;
+            #[cfg(unix)]
+            if private {
+                let _ = guard::make_private(folder);
+            }
         }
         // Written over in place: the file keeps its rights, and a link stays one.
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(path)?;
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create(true).truncate(false);
+        #[cfg(unix)]
+        if private {
+            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        }
+        let mut file = options.open(path)?;
         file.write_all(text.as_bytes())?;
         file.set_len(text.len() as u64)
     };
@@ -262,6 +273,8 @@ impl TextFile {
     fn put_aside(&self, folder: &Path, text: &str) -> Option<PathBuf> {
         crate::session::may_change(folder).ok()?;
         std::fs::create_dir_all(folder).ok()?;
+        #[cfg(unix)]
+        let _ = guard::make_private(folder);
         let stem = self.path.file_stem()?.to_string_lossy().into_owned();
         let ext = self
             .path
@@ -270,11 +283,11 @@ impl TextFile {
         (1..1000).find_map(|n| {
             let name = format!("{stem}-kept-{n}{}", ext.as_deref().unwrap_or_default());
             let path = folder.join(name);
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&path)
-                .ok()?;
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+            let mut file = options.open(&path).ok()?;
             file.write_all(text.as_bytes()).ok().map(|()| path)
         })
     }

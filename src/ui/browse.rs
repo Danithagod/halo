@@ -58,6 +58,7 @@ fn crumbs(k: &Kit, id: PaneId, b: &Browse, room: f32) -> El {
         from -= 1;
     }
     let last = all.len().saturating_sub(1);
+    let root_is_slash = all.first().is_some_and(|(n, _)| n == "/");
     let cut = (from > 0).then(|| text("…").font(k.ty.ui).color(k.c.text_faint));
     let parts = all
         .into_iter()
@@ -93,7 +94,8 @@ fn crumbs(k: &Kit, id: PaneId, b: &Browse, room: f32) -> El {
                 .key(format!("step-{i}"))
                 .items_center()
                 .children(
-                    (i > from || from > 0).then(|| text("/").font(k.ty.ui).color(k.c.text_faint)),
+                    ((i > from || from > 0) && !(i == 1 && root_is_slash))
+                        .then(|| text("/").font(k.ty.ui).color(k.c.text_faint)),
                 )
                 .child(fit(part));
             fit(step)
